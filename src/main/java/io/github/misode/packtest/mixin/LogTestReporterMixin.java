@@ -1,6 +1,5 @@
 package io.github.misode.packtest.mixin;
 
-import io.github.misode.packtest.PackTestException;
 import io.github.misode.packtest.PackTest;
 import net.minecraft.util.Util;
 import net.minecraft.gametest.framework.GameTestInfo;
@@ -30,18 +29,15 @@ public class LogTestReporterMixin {
     private void onTestFailed(GameTestInfo testInfo, CallbackInfo ci) {
         if (PackTest.isAutoEnabled()) {
             String testName = testInfo.id().toString();
-            String lineNumber = testInfo.getError() instanceof PackTestException err
-                    ? " on line " + err.getLine()
-                    : "";
             String message = Util.describeError(testInfo.getError());
             if (testInfo.isRequired()) {
                 if (PackTest.isAnnotationsEnabled()) {
-                    LOGGER.error(PackTest.wrapError("{} failed{}!") + "\n::error title=Test {} failed{}!::{}", testName, lineNumber, testName, lineNumber, message);
+                    LOGGER.error(PackTest.wrapError("{} failed!") + "\n::error title=Test {} failed!::{}", testName, testName, message);
                 } else {
-                    LOGGER.error(PackTest.wrapError("{} failed{}! {}"), testName, lineNumber, message);
+                    LOGGER.error(PackTest.wrapError("{} failed! {}"), testName, message);
                 }
             } else {
-                LOGGER.warn(PackTest.wrapWarning("(optional) {} failed{}! {}"), testName, lineNumber, message);
+                LOGGER.warn(PackTest.wrapWarning("(optional) {} failed! {}"), testName, message);
             }
             ci.cancel();
         }
