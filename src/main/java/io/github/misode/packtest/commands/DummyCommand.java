@@ -109,7 +109,7 @@ public class DummyCommand {
                         .then(literal("drop")
                                 .executes(asPacket(ctx -> dropMainhand(ctx, false)))
                                 .then(literal("all")
-                                        .executes(ctx -> dropMainhand(ctx, true)))
+                                        .executes(asPacket(ctx -> dropMainhand(ctx, true))))
                                 .then(literal("from")
                                         .then(argument("slot", SlotArgument.slot())
                                                 .executes(asPacket(ctx -> dropFromSlot(ctx, false)))
