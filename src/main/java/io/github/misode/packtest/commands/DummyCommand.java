@@ -150,7 +150,7 @@ public class DummyCommand {
     private static Command<CommandSourceStack> asPacket(Command<CommandSourceStack> action) {
         return ctx -> {
             ExecutionContext<CommandSourceStack> running = Commands.CURRENT_EXECUTION_CONTEXT.get();
-            Commands.CURRENT_EXECUTION_CONTEXT.set(null);
+            Commands.CURRENT_EXECUTION_CONTEXT.remove();
             try {
                 return action.run(ctx);
             } finally {
