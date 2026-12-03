@@ -46,11 +46,8 @@ public class LogTestReporterMixin {
 
     @Inject(method = "onTestSuccess", at = @At(value = "HEAD"))
     private void onTestSuccess(GameTestInfo testInfo, CallbackInfo ci) {
-        BlockPos blockPos = testInfo.getTestBlockPos();
-        if (blockPos == null) {
-            LOGGER.info("{} passed on tick {}!" , testInfo.id(), testInfo.getTick());
-        } else {
-            LOGGER.info("{} passed at {} on tick {}!" , testInfo.id(), blockPos.toShortString(), testInfo.getTick());
+        if (PackTest.isAutoEnabled()) {
+            LOGGER.info("{} passed on tick {}!", testInfo.id(), testInfo.getTick());
         }
     }
 }
