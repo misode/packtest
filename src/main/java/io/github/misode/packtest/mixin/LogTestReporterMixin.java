@@ -2,7 +2,6 @@ package io.github.misode.packtest.mixin;
 
 import io.github.misode.packtest.PackTest;
 import net.minecraft.util.Util;
-import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.LogTestReporter;
 import org.slf4j.Logger;
@@ -17,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Remove coordinates and add command numbers from failing test logs when auto is enabled.
  * Apply ascii color codes to failure messages.
+ * Log passing tests when auto is enabled.
  */
 @Mixin(LogTestReporter.class)
 public class LogTestReporterMixin {
