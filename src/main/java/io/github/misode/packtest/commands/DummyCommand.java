@@ -2,25 +2,27 @@ package io.github.misode.packtest.commands;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.github.misode.packtest.dummy.Dummy;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.SlotArgument;
+import net.minecraft.commands.arguments.*;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.commands.execution.ExecutionContext;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -36,18 +38,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.NonNull;
+
+import java.util.concurrent.CompletableFuture;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 public class DummyCommand {
 
-    public static final SuggestionProvider<CommandSourceStack> SUGGEST_DIRECTION = (_, builder) -> {
-        for (var d : Direction.values()) {
-            builder.suggest(d.getName());
-        }
-        return builder.buildFuture();
-    };
     public static final SuggestionProvider<CommandSourceStack> SUGGEST_DUMMY_NAME = (ctx, builder) -> {
         builder.suggest("@s");
         PlayerList playerList = ctx.getSource().getServer().getPlayerList();
@@ -89,9 +88,9 @@ public class DummyCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(literal("dummy")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(argument("dummy", EntityArgument.entity())
-                        .suggests(SUGGEST_DUMMY_NAME)
+                        .suggests(SuggestDummyNames.suggestDummyNames())
                         .then(literal("spawn")
                                 .executes(asPacket(DummyCommand::spawn)))
                         .then(literal("leave")
@@ -101,10 +100,10 @@ public class DummyCommand {
                         .then(literal("jump")
                                 .executes(asPacket(DummyCommand::jump)))
                         .then(literal("sneak")
-                                .then(argument("active", BoolArgumentType.bool())
+                                .then(argument("active", BooleanArgument.bool())
                                     .executes(asPacket(DummyCommand::sneak))))
                         .then(literal("sprint")
-                                .then(argument("active", BoolArgumentType.bool())
+                                .then(argument("active", BooleanArgument.bool())
                                         .executes(asPacket(DummyCommand::sprint))))
                         .then(literal("drop")
                                 .executes(asPacket(ctx -> dropMainhand(ctx, false)))
@@ -118,10 +117,10 @@ public class DummyCommand {
                         .then(literal("swap")
                                 .executes(asPacket(DummyCommand::swap)))
                         .then(literal("selectslot")
-                                .then(argument("slot", IntegerArgumentType.integer(1, 9))
+                                .then(argument("slot", IntegerArgument.integer(1, 9))
                                     .executes(asPacket(ctx -> selectSlot(ctx, 1)))))
                         .then(literal("mainhand")
-                                .then(argument("slot", IntegerArgumentType.integer(0, 8))
+                                .then(argument("slot", IntegerArgument.integer(0, 8))
                                     .executes(asPacket(ctx -> selectSlot(ctx, 0)))))
                         .then(literal("use")
                                 .executes(asPacket(DummyCommand::useItem))
@@ -130,9 +129,9 @@ public class DummyCommand {
                                 .then(literal("block")
                                         .then(argument("pos", Vec3Argument.vec3(false))
                                                 .executes(asPacket(ctx -> useBlock(ctx, Direction.UP)))
-                                                .then(argument("direction", StringArgumentType.word())
-                                                        .suggests(SUGGEST_DIRECTION)
-                                                        .executes(asPacket(ctx -> useBlock(ctx, Direction.byName(StringArgumentType.getString(ctx, "direction"))))))))
+                                                .then(argument("direction", StringArgument.word())
+                                                        .suggests(SuggestLiteralString.suggestLiteral(Direction.stream().map(Direction::getName).toArray(String[]::new)))
+                                                        .executes(asPacket(ctx -> useBlock(ctx, Direction.byName(StringArgument.getString(ctx, "direction"))))))))
                                 .then(literal("entity")
                                         .then(argument("entity", EntityArgument.entity())
                                                 .executes(asPacket(ctx -> useEntity(ctx, null)))
@@ -215,7 +214,7 @@ public class DummyCommand {
 
     private static int sneak(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         Dummy dummy = getDummy(ctx);
-        boolean active = BoolArgumentType.getBool(ctx, "active");
+        boolean active = BooleanArgument.getBool(ctx, "active");
         if (dummy.isShiftKeyDown() == active) {
             throw (active ? ERROR_SNEAKING : ERROR_NOT_SNEAKING).create(dummy.getUsername());
         }
@@ -225,7 +224,7 @@ public class DummyCommand {
 
     private static int sprint(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         Dummy dummy = getDummy(ctx);
-        boolean active = BoolArgumentType.getBool(ctx, "active");
+        boolean active = BooleanArgument.getBool(ctx, "active");
         if (dummy.isSprinting() == active) {
             throw (active ? ERROR_SPRINTING : ERROR_NOT_SPRINTING).create(dummy.getUsername());
         }
@@ -267,7 +266,7 @@ public class DummyCommand {
 
     private static int selectSlot(CommandContext<CommandSourceStack> ctx, int first) throws CommandSyntaxException {
         Dummy dummy = getDummy(ctx);
-        int slot = IntegerArgumentType.getInteger(ctx, "slot");
+        int slot = IntegerArgument.getInteger(ctx, "slot");
         if (dummy.getInventory().getSelectedSlot() == slot - first) {
             throw ERROR_SLOT_SELECTED.create(dummy.getUsername(), slot);
         }
@@ -338,5 +337,25 @@ public class DummyCommand {
             throw ERROR_MINE_BLOCK.create(dummy.getUsername());
         }
         return 1;
+    }
+
+    static class SuggestDummyNames implements ServerOnlyCustomSuggestion {
+        private static final SuggestDummyNames INSTANCE = new SuggestDummyNames();
+
+        private static SuggestionProvider<CommandSourceStack> suggestDummyNames() {
+            return INSTANCE.toBrigadier();
+        }
+
+        @Override
+        public @NonNull CompletableFuture<Suggestions> generate(MinecraftServer server, @NonNull CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException {
+            builder.suggest("@s");
+            PlayerList playerList = server.getPlayerList();
+            playerList.getPlayers().forEach(player -> {
+                if (player instanceof Dummy dummy) {
+                    builder.suggest(dummy.getUsername());
+                }
+            });
+            return builder.buildFuture();
+        }
     }
 }

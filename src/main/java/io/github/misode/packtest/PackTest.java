@@ -12,7 +12,7 @@ import net.minecraft.util.Util;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.synchronization.ArgumentUtils;
+import net.minecraft.commands.ArgumentUtils;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.server.packs.repository.PackRepository;
@@ -61,7 +61,7 @@ public class PackTest implements ModInitializer {
 	public static void generateCommandsReport() {
 		Path path = Paths.get("generated", "reports", "commands.json");
 		CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
-		registerCommands(dispatcher, Commands.createValidationContext(VanillaRegistries.createWorldLookup()));
+		registerCommands(dispatcher, Commands.createValidationContext());
 		JsonObject data = ArgumentUtils.serializeNodeToJson(dispatcher, dispatcher.getRoot());
 		ToIntFunction<String> fixedOrderFields = Util.make(new Object2IntOpenHashMap<>(), map -> {
 			map.put("type", 0);
@@ -91,8 +91,8 @@ public class PackTest implements ModInitializer {
 	private static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
 		AssertCommand.register(dispatcher, buildContext);
 		AwaitCommand.register(dispatcher, buildContext);
-		FailCommand.register(dispatcher, buildContext);
-		LogCommand.register(dispatcher, buildContext);
+		FailCommand.register(dispatcher);
+		LogCommand.register(dispatcher);
 		DummyCommand.register(dispatcher);
 		SucceedCommand.register(dispatcher);
 	}

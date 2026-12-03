@@ -24,7 +24,7 @@ class BiomeAssertion implements Assertion {
 			CommandBuildContext context,
 			Mode mode) {
 		builder.then(Commands.literal("biome").then(Commands.argument("pos", BlockPosArgument.blockPos())
-				.then(Commands.argument("biome", ResourceOrTagArgument.resourceOrTag(context, Registries.BIOME))
+				.then(Commands.argument("biome", ResourceOrTagArgument.resourceOrTag(Registries.BIOME))
 						.executes(ctx -> run(ctx, mode)))));
 	}
 

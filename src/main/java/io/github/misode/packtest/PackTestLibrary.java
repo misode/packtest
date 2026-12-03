@@ -1,9 +1,14 @@
 package io.github.misode.packtest;
 
 import com.google.common.collect.*;
-import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.context.ContextChain;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseBox;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.arguments.ValidationWrapper;
+import net.minecraft.commands.functions.CommandParser;
 import net.minecraft.core.*;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
@@ -11,7 +16,10 @@ import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.flag.FeatureFlagSet;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -26,16 +34,37 @@ public class PackTestLibrary implements PreparableReloadListener {
     private static final FileToIdConverter LISTER = new FileToIdConverter("test", ".mcfunction");
 
     private final PackTestRegistries registries;
-    private final PermissionSet testCompilationPermissions;
-    private final CommandDispatcher<CommandSourceStack> dispatcher;
+    private final CommandParser.Provider<CommandSourceStack> parserProvider;
 
     public PackTestLibrary(
+            PermissionSet functionCompilationPermissions,
             HolderLookup.Provider registries,
-            PermissionSet testCompilationPermissions,
-            CommandDispatcher<CommandSourceStack> dispatcher) {
-        this.registries = new PackTestRegistries(registries);
-        this.testCompilationPermissions = testCompilationPermissions;
-        this.dispatcher = dispatcher;
+            FeatureFlagSet enabledFeatures,
+            ParseBox commandParseBox) {
+        HolderLookup.Provider filteredRegistries = registries.filterFeatures(enabledFeatures);
+        this.registries = new PackTestRegistries(filteredRegistries);
+        this.parserProvider = id -> {
+            final ValidationWrapper.Provider.Collecting collectingProvider = new ValidationWrapper.Provider.Collecting();
+            final ParseContext compilationContext = new ParseContext.Simple(functionCompilationPermissions, filteredRegistries, enabledFeatures, collectingProvider);
+            return new CommandParser<>() {
+                @Override
+                public @NonNull ContextChain<CommandSourceStack> parse(final @NonNull StringReader input) throws CommandSyntaxException {
+                    return commandParseBox.parse(input, compilationContext).unpack();
+                }
+
+                @Override
+                public void close() {
+                    ProblemReporter.Collector problems = new ProblemReporter.Collector();
+                    collectingProvider.validateAll(problems);
+                    if (problems.hasAnyProblems()) {
+                        PackTest.LOGGER.warn("Found validation issues in '{}': {}", id, problems.getTreeReport());
+                        if (problems.hasErrors()) {
+                            throw new IllegalStateException("Failed to validate function '" + id + "': " + problems.getReport());
+                        }
+                    }
+                }
+            };
+        };
     }
 
     @Override
@@ -62,13 +91,11 @@ public class PackTestLibrary implements PreparableReloadListener {
             Map<Identifier, Resource> resources,
             Executor taskExecutor) {
         Map<Identifier, CompletableFuture<PackTestFunction>> result = new HashMap<>();
-        CommandSourceStack compilationContext = Commands.createCompilationContext(this.testCompilationPermissions);
-
         for (Map.Entry<Identifier, Resource> entry : resources.entrySet()) {
             Identifier id = LISTER.fileToId(entry.getKey());
             result.put(id, CompletableFuture.supplyAsync(() -> {
                 List<String> lines = readLines(entry.getValue());
-                return PackTestFunction.fromLines(this.dispatcher, compilationContext, lines);
+                return PackTestFunction.fromLines(id, this.parserProvider, lines);
             }, taskExecutor));
         }
 

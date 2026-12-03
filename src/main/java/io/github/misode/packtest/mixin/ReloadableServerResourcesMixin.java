@@ -42,9 +42,10 @@ public class ReloadableServerResourcesMixin {
             List<DataComponentInitializers.PendingComponents<?>> newComponents,
             CallbackInfo ci) {
         this.testLibrary = new PackTestLibrary(
-                loadingContext.lookupWithUpdatedTags(),
                 functionCompilationPermissions,
-                this.commands.getDispatcher());
+                loadingContext.lookupWithUpdatedTags(),
+                enabledFeatures,
+                this.commands.parseBox());
     }
 
     @ModifyReturnValue(method = "listeners", at = @At("RETURN"))

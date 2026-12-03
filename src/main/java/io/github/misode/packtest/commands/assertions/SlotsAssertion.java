@@ -16,6 +16,7 @@ import net.minecraft.server.commands.ExecuteCommand;
 import net.minecraft.server.commands.item.BlockItemAccessor;
 import net.minecraft.server.commands.item.EntityItemAccessor;
 import net.minecraft.server.commands.item.ItemAccessor;
+import net.minecraft.server.commands.item.ItemCommands;
 
 class SlotsAssertion implements Assertion {
 	@Override
@@ -26,10 +27,10 @@ class SlotsAssertion implements Assertion {
 			Mode mode) {
 		builder.then(Commands.literal("slots")
 				.then(Commands.literal("entity").then(Commands.argument("entities", EntityArgument.entities())
-						.then(Commands.argument("slots", SlotSourceArgument.slotSource(context))
+						.then(Commands.argument("slots", SlotSourceArgument.slotSource(ItemCommands.SLOT_SOURCE_CONTEXT))
 								.executes(ctx -> runForEntity(ctx, mode)))))
 				.then(Commands.literal("block").then(Commands.argument("pos", BlockPosArgument.blockPos())
-						.then(Commands.argument("slots", SlotSourceArgument.slotSource(context))
+						.then(Commands.argument("slots", SlotSourceArgument.slotSource(ItemCommands.SLOT_SOURCE_CONTEXT))
 								.executes(ctx -> runForBlock(ctx, mode))))));
 	}
 
@@ -44,7 +45,7 @@ class SlotsAssertion implements Assertion {
 	}
 
 	private static AssertResult count(CommandContext<CommandSourceStack> context, ItemAccessor<?> accessor) throws CommandSyntaxException {
-		SlotSourceArgument.Result slots = SlotSourceArgument.getSlotSource(context, "slots");
+		SlotSourceArgument.SlotResult slots = SlotSourceArgument.getSlotSource(context, "slots");
 		int count = ExecuteCommand.countSlots(context.getSource(), accessor, slots);
 		String expectedSlots = Assertion.getRawArgument(context, "slots");
 

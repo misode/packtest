@@ -59,8 +59,8 @@ class ScoreAssertion implements Assertion {
 		Scoreboard scoreboard = context.getSource().getServer().getScoreboard();
 
 		return mode.check(() -> {
-			ScoreHolder target = ScoreHolderArgument.getName(context, "target");
-			ScoreHolder source = ScoreHolderArgument.getName(context, "source");
+			ScoreHolder target = ScoreHolderArgument.getName(context, "target", ScoreHolderArgument.EMPTY_WILDCARD);
+			ScoreHolder source = ScoreHolderArgument.getName(context, "source", ScoreHolderArgument.EMPTY_WILDCARD);
 			Objective targetObjective = ObjectiveArgument.getObjective(context, "target_objective");
 			Objective sourceObjective = ObjectiveArgument.getObjective(context, "source_objective");
 			ReadOnlyScoreInfo targetScore = scoreboard.getPlayerScoreInfo(target, targetObjective);
@@ -85,7 +85,7 @@ class ScoreAssertion implements Assertion {
 		Scoreboard scoreboard = context.getSource().getServer().getScoreboard();
 
 		return mode.check(() -> {
-			ScoreHolder target = ScoreHolderArgument.getName(context, "target");
+			ScoreHolder target = ScoreHolderArgument.getName(context, "target", ScoreHolderArgument.EMPTY_WILDCARD);
 			Objective targetObjective = ObjectiveArgument.getObjective(context, "target_objective");
 			ReadOnlyScoreInfo scoreInfo = scoreboard.getPlayerScoreInfo(target, targetObjective);
 			int count = (scoreInfo != null && range.matches(scoreInfo.value())) ? 1 : 0;

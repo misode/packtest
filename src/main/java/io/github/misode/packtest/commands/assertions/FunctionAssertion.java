@@ -62,7 +62,7 @@ class FunctionAssertion implements Assertion {
 			CommandContext<CommandSourceStack> context = currentStep.getTopContext().copyFor(sender);
 			CommandSourceStack functionContext = FunctionCommand.modifySenderForExecution(sender.clearCallbacks());
 			String name = Assertion.getRawArgument(context, "function");
-			List<InstantiatedFunction<CommandSourceStack>> functions = instantiate(context, sender.dispatcher());
+			List<InstantiatedFunction<CommandSourceStack>> functions = instantiate(context);
 
 			queueFunctions(output, functionContext, functions, name, result ->
 					this.mode.check(test, result, () -> pollFunctions(functionContext, functions, name)));
@@ -118,13 +118,12 @@ class FunctionAssertion implements Assertion {
 		}
 
 		private static List<InstantiatedFunction<CommandSourceStack>> instantiate(
-				CommandContext<CommandSourceStack> context,
-				CommandDispatcher<CommandSourceStack> dispatcher) throws CommandSyntaxException {
+				CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
 			List<InstantiatedFunction<CommandSourceStack>> functions = new ArrayList<>();
 
 			for (CommandFunction<CommandSourceStack> function : FunctionArgument.getFunctions(context, "function")) {
 				try {
-					functions.add(function.instantiate(null, dispatcher));
+					functions.add(function.instantiate(null));
 				} catch (FunctionInstantiationException e) {
 					throw ExecuteCommand.ERROR_FUNCTION_CONDITION_INSTANTATION_FAILURE.create(function.id(), e.messageComponent());
 				}

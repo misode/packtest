@@ -17,6 +17,7 @@ import net.minecraft.server.commands.ExecuteCommand;
 import net.minecraft.server.commands.item.BlockItemAccessor;
 import net.minecraft.server.commands.item.EntityItemAccessor;
 import net.minecraft.server.commands.item.ItemAccessor;
+import net.minecraft.server.commands.item.ItemCommands;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.function.Predicate;
@@ -30,12 +31,12 @@ class ItemsAssertion implements Assertion {
 			Mode mode) {
 		builder.then(Commands.literal("items")
 				.then(Commands.literal("entity").then(Commands.argument("entities", EntityArgument.entities())
-						.then(Commands.argument("slots", SlotSourceArgument.slotSource(context))
-								.then(Commands.argument("predicate", ItemPredicateArgument.itemPredicate(context))
+						.then(Commands.argument("slots", SlotSourceArgument.slotSource(ItemCommands.SLOT_SOURCE_CONTEXT))
+								.then(Commands.argument("predicate", ItemPredicateArgument.itemPredicate())
 										.executes(ctx -> runForEntity(ctx, mode))))))
 				.then(Commands.literal("block").then(Commands.argument("pos", BlockPosArgument.blockPos())
-						.then(Commands.argument("slots", SlotSourceArgument.slotSource(context))
-								.then(Commands.argument("predicate", ItemPredicateArgument.itemPredicate(context))
+						.then(Commands.argument("slots", SlotSourceArgument.slotSource(ItemCommands.SLOT_SOURCE_CONTEXT))
+								.then(Commands.argument("predicate", ItemPredicateArgument.itemPredicate())
 										.executes(ctx -> runForBlock(ctx, mode)))))));
 	}
 
@@ -50,7 +51,7 @@ class ItemsAssertion implements Assertion {
 	}
 
 	private static AssertResult count(CommandContext<CommandSourceStack> context, ItemAccessor<?> accessor) throws CommandSyntaxException {
-		SlotSourceArgument.Result slots = SlotSourceArgument.getSlotSource(context, "slots");
+		SlotSourceArgument.SlotResult slots = SlotSourceArgument.getSlotSource(context, "slots");
 		Predicate<ItemStack> predicate = ItemPredicateArgument.getItemPredicate(context, "predicate");
 		int count = ExecuteCommand.countItems(context.getSource(), accessor, slots, predicate);
 

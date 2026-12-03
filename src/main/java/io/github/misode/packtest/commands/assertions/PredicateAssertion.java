@@ -7,10 +7,13 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.LootPredicateArgument;
 import net.minecraft.commands.arguments.ResourceOrIdArgument;
+import net.minecraft.commands.arguments.ValidationWrapper;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.commands.ExecuteCommand;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 class PredicateAssertion implements Assertion {
@@ -21,7 +24,7 @@ class PredicateAssertion implements Assertion {
 			CommandBuildContext context,
 			Mode mode) {
 		builder.then(Commands.literal("predicate")
-				.then(Commands.argument("predicate", ResourceOrIdArgument.lootPredicate(context))
+				.then(Commands.argument("predicate", LootPredicateArgument.lootPredicate(LootContextParamSets.COMMAND_PREDICATE))
 						.executes(ctx -> run(ctx, mode))));
 	}
 
@@ -29,11 +32,12 @@ class PredicateAssertion implements Assertion {
 		CommandSourceStack source = context.getSource();
 
 		return mode.check(() -> {
-			Holder<LootItemCondition> predicate = ResourceOrIdArgument.getLootPredicate(context, "predicate");
+			ValidationWrapper<LootItemCondition> predicateWrapper = LootPredicateArgument.getLootPredicate(context, "predicate");
+			String predicateName = predicateWrapper.getRegisteredNameIfPresent().orElse("<inline>");
 
-			return AssertResult.of(ExecuteCommand.checkCustomPredicate(source, predicate) ? 1 : 0, negated -> Component.literal(!negated
-					? String.format("Expected predicate %s to pass", predicate.getRegisteredName())
-					: String.format("Did not expect predicate %s to pass", predicate.getRegisteredName())));
+			return AssertResult.of(ExecuteCommand.checkCustomPredicate(source, predicateWrapper) ? 1 : 0, negated -> Component.literal(!negated
+					? String.format("Expected predicate %s to pass", predicateName)
+					: String.format("Did not expect predicate %s to pass", predicateName)));
 		});
 	}
 }

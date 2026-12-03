@@ -30,7 +30,7 @@ class BlockAssertion implements Assertion {
 			CommandBuildContext context,
 			Mode mode) {
 		builder.then(Commands.literal("block").then(Commands.argument("pos", BlockPosArgument.blockPos())
-				.then(Commands.argument("block", BlockPredicateArgument.blockPredicate(context))
+				.then(Commands.argument("block", BlockPredicateArgument.blockPredicate())
 						.executes(ctx -> run(ctx, mode)))));
 	}
 

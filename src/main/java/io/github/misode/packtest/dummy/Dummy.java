@@ -13,6 +13,7 @@ import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ClientDebugInfo;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.damagesource.DamageSource;
@@ -56,7 +57,7 @@ public class Dummy extends ServerPlayer {
         server.getPlayerList().placeNewPlayer(
                 new DummyClientConnection(PacketFlow.SERVERBOUND),
                 dummy,
-                new CommonListenerCookie(profile, 0, dummy.clientInformation(), false));
+                new CommonListenerCookie(profile, 0, dummy.clientInformation(), false, new ClientDebugInfo()));
         dummy.teleportTo(level, originalSpawn.x, originalSpawn.y, originalSpawn.z, Set.of(), rot.y, rot.x, true);
         dummy.setHealth(20);
         dummy.unsetRemoved();

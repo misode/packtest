@@ -1,7 +1,6 @@
 package io.github.misode.packtest.commands.assertions;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -11,6 +10,7 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -30,7 +30,7 @@ class ChatAssertion implements Assertion {
 			CommandBuildContext context,
 			Mode mode) {
 		builder.then(Commands.literal("chat")
-				.then(Commands.argument("pattern", StringArgumentType.string())
+				.then(Commands.argument("pattern", StringArgument.string())
 						.executes(ctx -> run(ctx, mode, false))
 						.then(Commands.argument("players", EntityArgument.players())
 								.executes(ctx -> run(ctx, mode, true)))));
@@ -38,7 +38,7 @@ class ChatAssertion implements Assertion {
 
 	private static int run(CommandContext<CommandSourceStack> context, Mode mode, boolean players) throws CommandSyntaxException {
 		PackTestExecutor executor = PackTestExecutor.current();
-		String patternString = StringArgumentType.getString(context, "pattern");
+		String patternString = StringArgument.getString(context, "pattern");
 		Pattern pattern = compilePattern(patternString);
 
 		return mode.check(() -> {

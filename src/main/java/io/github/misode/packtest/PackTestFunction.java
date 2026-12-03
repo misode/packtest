@@ -1,6 +1,5 @@
 package io.github.misode.packtest;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.context.ContextChain;
@@ -8,6 +7,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.functions.CommandFunction;
+import net.minecraft.commands.functions.CommandParser;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.resources.Identifier;
 
@@ -20,8 +20,8 @@ public record PackTestFunction(List<Step> steps, PackTestDirectives directives) 
     }
 
     public static PackTestFunction fromLines(
-            CommandDispatcher<CommandSourceStack> dispatcher,
-            CommandSourceStack context,
+            Identifier id,
+            CommandParser.Provider<CommandSourceStack> parserProvider,
             List<String> lines) throws IllegalArgumentException {
         PackTestDirectives directives = new PackTestDirectives();
         List<Step> steps = new ArrayList<>();
@@ -53,8 +53,8 @@ public record PackTestFunction(List<Step> steps, PackTestDirectives directives) 
                 continue;
             }
 
-            try {
-                steps.add(new Step(command, parseCommand(dispatcher, context, command), line));
+            try (CommandParser<CommandSourceStack> parser = parserProvider.create(id)) {
+                steps.add(new Step(command, parser.parse(reader), line));
             } catch (CommandSyntaxException e) {
                 throw new IllegalArgumentException("Whilst parsing command on line " + line + ": " + e.getMessage());
             }
@@ -76,18 +76,6 @@ public record PackTestFunction(List<Step> steps, PackTestDirectives directives) 
             String value = reader.canRead() ? reader.getRemaining() : null;
             directives.add(name, value);
         }
-    }
-
-    private static ContextChain<CommandSourceStack> parseCommand(
-            CommandDispatcher<CommandSourceStack> dispatcher,
-            CommandSourceStack context,
-            String command) throws CommandSyntaxException {
-        ParseResults<CommandSourceStack> parseResults = dispatcher.parse(command, context);
-        Commands.validateParseResults(parseResults);
-        return ContextChain.tryFlatten(parseResults.getContext().build(command))
-                .orElseThrow(() -> CommandSyntaxException.BUILT_IN_EXCEPTIONS
-                        .dispatcherUnknownCommand()
-                        .createWithContext(parseResults.getReader()));
     }
 
     public record Step(String command, ContextChain<CommandSourceStack> chain, int line) {}
