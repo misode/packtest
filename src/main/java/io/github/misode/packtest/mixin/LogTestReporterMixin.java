@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Remove coordinates and add command numbers from failing test logs when auto is enabled.
  * Apply ascii color codes to failure messages.
+ * Log passing tests when auto is enabled.
  */
 @Mixin(LogTestReporter.class)
 public class LogTestReporterMixin {
@@ -40,6 +41,13 @@ public class LogTestReporterMixin {
                 LOGGER.warn(PackTest.wrapWarning("(optional) {} failed! {}"), testName, message);
             }
             ci.cancel();
+        }
+    }
+
+    @Inject(method = "onTestSuccess", at = @At(value = "HEAD"))
+    private void onTestSuccess(GameTestInfo testInfo, CallbackInfo ci) {
+        if (PackTest.isAutoEnabled()) {
+            LOGGER.info("{} passed on tick {}!", testInfo.id(), testInfo.getTick());
         }
     }
 }
